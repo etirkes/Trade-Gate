@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trade Gate">
+<meta name="theme-color" content="#0a0a0f">
+<title>Trade Gate</title>
+<style>
+  :root {
+    --green: #00ff88;
+    --red: #ff2244;
+    --gold: #ffd700;
+    --blue: #4488ff;
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #1a1a24;
+    --bg4: #22222f;
+    --text: #e8e8f0;
+    --text2: #8888aa;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif; overflow: hidden; }
+  
+  #app { width: 100%; height: 100%; display: flex; flex-direction: column; }
+  
+  /* ── SCREENS ── */
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: var(--safe-top); padding-bottom: calc(var(--safe-bottom) + 64px); opacity: 0; pointer-events: none; transition: opacity 0.35s ease, transform 0.35s ease; transform: translateX(30px); }
+  .screen.active { opacity: 1; pointer-events: all; transform: translateX(0); }
+  .screen.exit { opacity: 0; transform: translateX(-30px); }
+
+  /* ── NAV ── */
+  #nav { position: fixed; bottom: 0; left: 0; right: 0; height: calc(64px + var(--safe-bottom)); padding-bottom: var(--safe-bottom); background: rgba(10,10,15,0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid rgba(255,255,255,0.08); display: flex; z-index: 100; }
+  .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: none; background: none; color: var(--text2); font-size: 10px; font-weight: 600; letter-spacing: 0.5px; cursor: pointer; transition: color 0.2s; min-height: 56px; }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .nav-btn.active { color: var(--green); }
+  .nav-btn span { text-transform: uppercase; }
+
+  /* ── HEADER ── */
+  .screen-header { padding: 20px 24px 12px; }
+  .screen-title { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+  .screen-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+  /* ── SCROLL BODY ── */
+  .scroll-body { flex: 1; overflow-y: auto; padding: 0 24px 24px; -webkit-overflow-scrolling: touch; }
+
+  /* ── CARDS ── */
+  .card { background: var(--bg3); border-radius: 16px; padding: 20px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.06); }
+
+  /* ── BUTTON ── */
+  .btn { width: 100%; min-height: 56px; border-radius: 14px; border: none; font-size: 16px; font-weight: 700; letter-spacing: 0.3px; cursor: pointer; transition: transform 0.15s, opacity 0.15s, box-shadow 0.15s; active: scale(0.97); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg, var(--green), #00cc66); color: #000; box-shadow: 0 4px 24px rgba(0,255,136,0.25); }
+  .btn-danger { background: linear-gradient(135deg, var(--red), #cc0022); color: #fff; box-shadow: 0 4px 24px rgba(255,34,68,0.25); }
+  .btn-gold { background: linear-gradient(135deg, var(--gold), #ffaa00); color: #000; box-shadow: 0 4px 24px rgba(255,215,0,0.25); }
+  .btn-ghost { background: var(--bg4); color: var(--text); border: 1px solid rgba(255,255,255,0.1); }
+  .btn-warn { background: linear-gradient(135deg, #ff8800, #cc6600); color: #fff; box-shadow: 0 4px 24px rgba(255,136,0,0.25); }
+
+  /* ── GATE SCREEN ── */
+  #gate-home { background: radial-gradient(ellipse at 50% 0%, rgba(0,255,136,0.08) 0%, transparent 60%), var(--bg); }
+  .gate-logo { text-align: center; padding: 48px 24px 32px; }
+  .gate-logo-icon { font-size: 72px; line-height: 1; display: block; margin-bottom: 12px; filter: drop-shadow(0 0 24px rgba(0,255,136,0.4)); }
+  .gate-logo-title { font-size: 32px; font-weight: 900; letter-spacing: -1px; background: linear-gradient(135deg, var(--green), #00aaff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .gate-logo-sub { font-size: 13px; color: var(--text2); margin-top: 6px; }
+  .gate-stats-row { display: flex; gap: 10px; padding: 0 24px; margin-bottom: 24px; }
+  .gate-stat { flex: 1; background: var(--bg3); border-radius: 12px; padding: 12px; text-align: center; border: 1px solid rgba(255,255,255,0.06); }
+  .gate-stat-val { font-size: 22px; font-weight: 800; color: var(--green); }
+  .gate-stat-lbl { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+  .gate-cta { padding: 0 24px; }
+  .cooldown-overlay { text-align: center; padding: 24px; background: rgba(255,34,68,0.08); border: 1px solid rgba(255,34,68,0.3); border-radius: 16px; margin: 16px 0; }
+  .cooldown-timer { font-size: 48px; font-weight: 900; color: var(--red); font-variant-numeric: tabular-nums; }
+  .cooldown-label { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+  /* ── QUESTION SCREEN ── */
+  #gate-question { background: var(--bg); justify-content: flex-start; }
+  .q-header { padding: 20px 24px 16px; display: flex; align-items: center; gap: 12px; }
+  .q-back { width: 40px; height: 40px; border-radius: 10px; background: var(--bg3); border: none; color: var(--text); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .q-title { font-size: 15px; font-weight: 600; color: var(--text2); }
+  /* progress locks */
+  .locks-row { display: flex; gap: 6px; padding: 0 24px 20px; }
+  .lock { flex: 1; height: 6px; border-radius: 3px; background: var(--bg4); transition: background 0.4s, box-shadow 0.4s; }
+  .lock.done { background: var(--green); box-shadow: 0 0 8px rgba(0,255,136,0.5); }
+  .lock.current { background: rgba(0,255,136,0.4); }
+  .q-body { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 24px 32px; }
+  .q-step { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .q-text { font-size: 24px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.3; margin-bottom: 8px; }
+  .q-hint { font-size: 13px; color: var(--text2); margin-bottom: 32px; }
+  .q-options { display: flex; flex-direction: column; gap: 12px; }
+  .q-opt { min-height: 60px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.1); background: var(--bg3); color: var(--text); font-size: 16px; font-weight: 600; cursor: pointer; padding: 0 20px; display: flex; align-items: center; gap: 12px; transition: border-color 0.2s, background 0.2s, transform 0.15s; }
+  .q-opt:active { transform: scale(0.98); }
+  .q-opt .opt-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--bg4); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .q-opt.selected-pass { border-color: var(--green); background: rgba(0,255,136,0.1); }
+  .q-opt.selected-fail { border-color: var(--red); background: rgba(255,34,68,0.1); }
+  .q-opt.selected-warn { border-color: #ff8800; background: rgba(255,136,0,0.1); }
+
+  /* multi-select konfirmasyonlar */
+  .q-multiselect-hint { font-size: 12px; color: var(--gold); margin-bottom: 16px; padding: 8px 12px; background: rgba(255,215,0,0.08); border-radius: 8px; border: 1px solid rgba(255,215,0,0.2); }
+
+  /* ── VIOLATION SCREEN ── */
+  #gate-violation { background: radial-gradient(ellipse at 50% 30%, rgba(255,34,68,0.2) 0%, var(--bg) 60%); justify-content: center; align-items: center; padding: 24px; padding-top: calc(var(--safe-top) + 24px); padding-bottom: calc(var(--safe-bottom) + 80px); }
+  .violation-icon { font-size: 80px; margin-bottom: 16px; animation: shake 0.5s ease; }
+  .violation-title { font-size: 28px; font-weight: 900; color: var(--red); text-align: center; letter-spacing: -0.5px; margin-bottom: 12px; }
+  .violation-rule { font-size: 15px; color: var(--text2); text-align: center; line-height: 1.6; padding: 16px; background: rgba(255,34,68,0.1); border: 1px solid rgba(255,34,68,0.3); border-radius: 12px; margin-bottom: 24px; width: 100%; max-width: 360px; }
+  .violation-rule strong { color: var(--red); }
+  .violation-no-pass { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px; }
+
+  /* ── COOLDOWN JOURNAL ── */
+  #gate-journal { background: var(--bg); justify-content: center; align-items: center; padding: 32px 24px; padding-top: calc(var(--safe-top) + 32px); padding-bottom: calc(var(--safe-bottom) + 80px); }
+  .journal-title { font-size: 20px; font-weight: 800; color: var(--gold); margin-bottom: 8px; text-align: center; }
+  .journal-sub { font-size: 13px; color: var(--text2); text-align: center; margin-bottom: 24px; }
+  .journal-textarea { width: 100%; background: var(--bg3); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: var(--text); font-size: 15px; padding: 16px; min-height: 100px; resize: none; font-family: inherit; margin-bottom: 16px; }
+  .journal-textarea:focus { outline: none; border-color: var(--gold); }
+
+  /* ── SUCCESS SCREEN ── */
+  #gate-success { background: radial-gradient(ellipse at 50% 20%, rgba(0,255,136,0.15) 0%, var(--bg) 60%); justify-content: flex-start; overflow-y: auto; }
+  .success-hero { text-align: center; padding: 40px 24px 24px; }
+  .success-icon { font-size: 80px; display: block; animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+  .success-title { font-size: 32px; font-weight: 900; color: var(--green); margin-top: 12px; letter-spacing: -1px; }
+  .success-msg { font-size: 14px; color: var(--text2); margin-top: 6px; }
+  .success-xp { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(255,215,0,0.15); border: 1px solid rgba(255,215,0,0.4); border-radius: 20px; font-size: 14px; font-weight: 700; color: var(--gold); margin-top: 12px; }
+  .success-actions { padding: 0 24px 32px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* ── STATS SCREEN ── */
+  #screen-stats { background: var(--bg); }
+  .discipline-ring { display: flex; justify-content: center; padding: 24px 0; }
+  .ring-wrap { position: relative; width: 160px; height: 160px; }
+  .ring-svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--bg4); stroke-width: 12; }
+  .ring-fill { fill: none; stroke: var(--green); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 440; transition: stroke-dashoffset 1s ease; filter: drop-shadow(0 0 6px rgba(0,255,136,0.5)); }
+  .ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-score { font-size: 36px; font-weight: 900; color: var(--green); }
+  .ring-sub { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-card { background: var(--bg3); border-radius: 14px; padding: 16px; border: 1px solid rgba(255,255,255,0.06); text-align: center; }
+  .stat-card-val { font-size: 28px; font-weight: 900; }
+  .stat-card-lbl { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+  .level-bar-wrap { background: var(--bg3); border-radius: 14px; padding: 16px; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 14px; }
+  .level-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+  .level-name { font-size: 18px; font-weight: 800; color: var(--gold); margin-bottom: 10px; }
+  .level-bar { height: 8px; background: var(--bg4); border-radius: 4px; overflow: hidden; }
+  .level-fill { height: 100%; background: linear-gradient(90deg, var(--gold), #ffaa00); border-radius: 4px; transition: width 0.8s ease; }
+
+  /* ── BADGES SCREEN ── */
+  #screen-badges { background: var(--bg); }
+  .badges-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .badge-card { background: var(--bg3); border-radius: 14px; padding: 16px; text-align: center; border: 2px solid rgba(255,255,255,0.06); transition: border-color 0.3s; }
+  .badge-card.earned { border-color: var(--gold); box-shadow: 0 0 16px rgba(255,215,0,0.15); }
+  .badge-card.earned .badge-icon { filter: none; }
+  .badge-icon { font-size: 36px; display: block; margin-bottom: 8px; filter: grayscale(1) opacity(0.3); }
+  .badge-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .badge-desc { font-size: 11px; color: var(--text2); }
+
+  /* ── SETTINGS SCREEN ── */
+  #screen-settings { background: var(--bg); }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .setting-label { font-size: 15px; font-weight: 600; }
+  .setting-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .toggle { width: 50px; height: 28px; background: var(--bg4); border-radius: 14px; position: relative; cursor: pointer; transition: background 0.3s; border: none; flex-shrink: 0; }
+  .toggle.on { background: var(--green); }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 11px; background: white; transition: transform 0.3s; }
+  .toggle.on::after { transform: translateX(22px); }
+  .setting-input { background: var(--bg4); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: var(--text); font-size: 15px; padding: 8px 12px; width: 80px; text-align: center; }
+  .setting-input:focus { outline: none; border-color: var(--green); }
+  .danger-zone { margin-top: 24px; padding: 16px; background: rgba(255,34,68,0.06); border: 1px solid rgba(255,34,68,0.2); border-radius: 14px; }
+  .danger-zone h3 { font-size: 13px; color: var(--red); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes shake { 0%,100%{transform:translateX(0)} 15%{transform:translateX(-10px)} 30%{transform:translateX(10px)} 45%{transform:translateX(-8px)} 60%{transform:translateX(8px)} 75%{transform:translateX(-4px)} 90%{transform:translateX(4px)} }
+  @keyframes popIn { from{transform:scale(0.5);opacity:0} to{transform:scale(1);opacity:1} }
+  @keyframes greenFlash { 0%{background:rgba(0,255,136,0)} 30%{background:rgba(0,255,136,0.25)} 100%{background:rgba(0,255,136,0)} }
+  @keyframes redFlash { 0%{background:rgba(255,34,68,0)} 30%{background:rgba(255,34,68,0.35)} 100%{background:rgba(255,34,68,0)} }
+  @keyframes confettiDrop { from{transform:translateY(-20px) rotate(0deg);opacity:1} to{transform:translateY(100vh) rotate(720deg);opacity:0} }
+  @keyframes xpPop { 0%{transform:translateY(0);opacity:1} 100%{transform:translateY(-60px);opacity:0} }
+  @keyframes warnPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+  .flash-green { animation: greenFlash 0.6s ease forwards; }
+  .flash-red { animation: redFlash 0.6s ease forwards; }
+  .screen-shake { animation: shake 0.5s ease; }
+
+  .confetti-piece { position: fixed; width: 10px; height: 10px; border-radius: 2px; pointer-events: none; z-index: 999; animation: confettiDrop linear forwards; }
+
+  .xp-popup { position: fixed; font-size: 20px; font-weight: 900; color: var(--gold); pointer-events: none; z-index: 998; animation: xpPop 1.2s ease forwards; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+
+  .warn-banner { background: rgba(255,136,0,0.15); border: 1px solid rgba(255,136,0,0.5); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #ff8800; text-align: center; animation: warnPulse 2s ease infinite; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- GATE HOME -->
+  <div id="gate-home" class="screen active">
+    <div class="gate-logo">
+      <span class="gate-logo-icon">🚪</span>
+      <div class="gate-logo-title">TRADE GATE</div>
+      <div class="gate-logo-sub">İşlem Kapısı — Disiplin Sistemi</div>
+    </div>
+    <div class="gate-stats-row">
+      <div class="gate-stat">
+        <div class="gate-stat-val" id="home-streak">0</div>
+        <div class="gate-stat-lbl">Seri 🔥</div>
+      </div>
+      <div class="gate-stat">
+        <div class="gate-stat-val" id="home-xp">0</div>
+        <div class="gate-stat-lbl">XP ⚡</div>
+      </div>
+      <div class="gate-stat">
+        <div class="gate-stat-val" id="home-discipline">0</div>
+        <div class="gate-stat-lbl">Disiplin</div>
+      </div>
+    </div>
+    <div class="gate-cta" id="gate-cta-area">
+      <!-- filled by JS: button or cooldown -->
+    </div>
+    <div style="padding: 16px 24px 0; color: var(--text2); font-size: 13px; text-align: center;" id="home-level-label"></div>
+    <div style="padding: 8px 24px 0; text-align:center; font-size:13px; color:var(--text2);" id="home-msg"></div>
+  </div>
+
+  <!-- GATE QUESTION -->
+  <div id="gate-question" class="screen">
+    <div class="q-header">
+      <button class="q-back" id="q-back-btn" onclick="backToHome()">←</button>
+      <div class="q-title" id="q-header-title">İşlem Değerlendirme</div>
+    </div>
+    <div class="locks-row" id="locks-row"></div>
+    <div class="q-body">
+      <div class="q-step" id="q-step"></div>
+      <div class="q-text" id="q-text"></div>
+      <div id="q-warn-banner"></div>
+      <div class="q-hint" id="q-hint"></div>
+      <div class="q-options" id="q-options"></div>
+    </div>
+  </div>
+
+  <!-- VIOLATION -->
+  <div id="gate-violation" class="screen">
+    <div class="violation-icon">🚫</div>
+    <div class="violation-title">KURAL İHLALİ</div>
+    <div class="violation-rule" id="violation-text"><strong>İhlal edilen kural gösterilecek</strong></div>
+    <div class="violation-no-pass">⚠ İŞLEM AÇMA — Devam Yok</div>
+    <button class="btn btn-danger" style="max-width:320px;width:100%;" onclick="startCooldown()">Anladım — Soğuma Başlasın</button>
+  </div>
+
+  <!-- JOURNAL -->
+  <div id="gate-journal" class="screen">
+    <div class="journal-title">🧠 Neden Vazgeçtin?</div>
+    <div class="journal-sub" id="journal-cooldown-label">Soğuma süresi bitiyor...</div>
+    <div class="cooldown-timer" id="journal-timer" style="font-size:64px;font-weight:900;color:var(--red);text-align:center;margin:16px 0;font-variant-numeric:tabular-nums;">15</div>
+    <textarea class="journal-textarea" id="journal-input" placeholder="Neden bu işlemi almadım / almamam gerekti?"></textarea>
+    <button class="btn btn-gold" id="journal-submit-btn" onclick="submitJournal()" disabled>Kaydet ve Ana Ekrana Dön</button>
+  </div>
+
+  <!-- SUCCESS -->
+  <div id="gate-success" class="screen">
+    <div class="success-hero">
+      <span class="success-icon">🔓</span>
+      <div class="success-title">KAPI AÇILDI</div>
+      <div class="success-msg" id="success-affirmation"></div>
+      <div class="success-xp" id="success-xp">+50 XP</div>
+    </div>
+    <div style="padding: 0 24px 24px;">
+      <div class="card" id="success-summary-card" style="display:none;">
+        <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--text2);margin-bottom:12px;">İşlem Özeti</div>
+        <div id="success-summary-content"></div>
+      </div>
+    </div>
+    <div class="success-actions">
+      <div style="font-size:13px;color:var(--text2);text-align:center;margin-bottom:4px;">İşlemi planla ve uygun aç 🎯</div>
+      <button class="btn btn-gold" onclick="saveTradeAndReturn()">İşlemi Kaydet</button>
+      <button class="btn btn-ghost" onclick="backToHome()">Ana Ekrana Dön</button>
+    </div>
+  </div>
+
+  <!-- STATS SCREEN -->
+  <div id="screen-stats" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">İstatistik</div>
+      <div class="screen-sub">Disiplin performansın</div>
+    </div>
+    <div class="scroll-body">
+      <div class="discipline-ring">
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 160 160" width="160" height="160">
+            <circle class="ring-bg" cx="80" cy="80" r="70"/>
+            <circle class="ring-fill" id="ring-fill" cx="80" cy="80" r="70" stroke-dashoffset="440"/>
+          </svg>
+          <div class="ring-label">
+            <span class="ring-score" id="stats-discipline">0</span>
+            <span class="ring-sub">Disiplin</span>
+          </div>
+        </div>
+      </div>
+      <div class="level-bar-wrap">
+        <div class="level-label">Seviye</div>
+        <div class="level-name" id="stats-level-name">Çaylak</div>
+        <div class="level-bar"><div class="level-fill" id="stats-level-fill" style="width:0%"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--text2);">
+          <span id="stats-xp-current">0 XP</span><span id="stats-xp-next">100 XP gerekli</span>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-card-val" style="color:var(--green)" id="stat-passed">0</div><div class="stat-card-lbl">Geçilen Kapı</div></div>
+        <div class="stat-card"><div class="stat-card-val" style="color:var(--red)" id="stat-blocked">0</div><div class="stat-card-lbl">Engellenen</div></div>
+        <div class="stat-card"><div class="stat-card-val" style="color:var(--gold)" id="stat-streak">0</div><div class="stat-card-lbl">Mevcut Seri</div></div>
+        <div class="stat-card"><div class="stat-card-val" style="color:var(--blue)" id="stat-impulse">0</div><div class="stat-card-lbl">Dürtü Yenildi</div></div>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;">Son Journal Girişleri</div>
+        <div id="journal-list" style="font-size:13px;color:var(--text2);line-height:1.8;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BADGES SCREEN -->
+  <div id="screen-badges" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">Rozetler</div>
+      <div class="screen-sub">Kazanılan başarılar</div>
+    </div>
+    <div class="scroll-body">
+      <div class="badges-grid" id="badges-grid"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS SCREEN -->
+  <div id="screen-settings" class="screen">
+    <div class="screen-header">
+      <div class="screen-title">Ayarlar</div>
+    </div>
+    <div class="scroll-body">
+      <div class="card">
+        <div class="setting-row">
+          <div><div class="setting-label">🔊 Ses</div></div>
+          <button class="toggle" id="toggle-sound" onclick="toggleSetting('sound')"></button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-label">⏱ Soğuma Süresi (sn)</div><div class="setting-sub">İhlal sonrası bekleme</div></div>
+          <input class="setting-input" id="cooldown-input" type="number" min="5" max="300" value="15" onchange="saveCooldown()">
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;color:var(--gold);margin-bottom:12px;">📊 Kayıt Özeti</div>
+        <div class="setting-row" style="border:none;padding-top:0;">
+          <span style="color:var(--text2);">Geçilen Kapılar</span>
+          <span style="font-weight:700;color:var(--green);" id="set-passed">0</span>
+        </div>
+        <div class="setting-row" style="border:none;">
+          <span style="color:var(--text2);">Engellenen İşlemler</span>
+          <span style="font-weight:700;color:var(--red);" id="set-blocked">0</span>
+        </div>
+      </div>
+      <div class="danger-zone">
+        <h3>⚠ Tehlikeli Bölge</h3>
+        <button class="btn btn-danger" style="margin-bottom:10px;" onclick="confirmReset('stats')">İstatistikleri Sıfırla</button>
+        <button class="btn btn-ghost" onclick="confirmReset('all')">Tüm Veriyi Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav id="nav">
+    <button class="nav-btn active" onclick="showTab('gate')" id="nav-gate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12h6M12 9v6"/></svg>
+      <span>Kapı</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('stats')" id="nav-stats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>İstatistik</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('badges')" id="nav-badges">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M9 15l-3 7 6-3 6 3-3-7"/></svg>
+      <span>Rozetler</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('settings')" id="nav-settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M2 12h2m16 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      <span>Ayarlar</span>
+    </button>
+  </nav>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+const DEFAULT_STATE = {
+  xp: 0, streak: 0, totalPassed: 0, totalBlocked: 0, impulseWins: 0,
+  journal: [], badges: [], settings: { sound: true, cooldown: 15 },
+  cooldownEnd: null
+};
+
+let state = loadState();
+let audioCtx = null;
+let audioUnlocked = false;
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('tg_state');
+    if (s) return Object.assign({}, DEFAULT_STATE, JSON.parse(s));
+  } catch(e) {}
+  return Object.assign({}, DEFAULT_STATE);
+}
+function saveState() {
+  try { localStorage.setItem('tg_state', JSON.stringify(state)); } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════════════════
+// AUDIO
+// ══════════════════════════════════════════════════════════════
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  audioUnlocked = true;
+}
+document.addEventListener('touchstart', ensureAudio, { once: true });
+document.addEventListener('click', ensureAudio, { once: true });
+
+function playTone(type) {
+  if (!state.settings.sound) return;
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    const t = audioCtx.currentTime;
+    if (type === 'success') {
+      o.type = 'sine'; o.frequency.setValueAtTime(523, t); o.frequency.setValueAtTime(659, t+0.1); o.frequency.setValueAtTime(784, t+0.2);
+      g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.6);
+      o.start(t); o.stop(t+0.6);
+    } else if (type === 'fail') {
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.setValueAtTime(110, t+0.15);
+      g.gain.setValueAtTime(0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.5);
+      o.start(t); o.stop(t+0.5);
+    } else if (type === 'win') {
+      const freqs = [523,659,784,1047];
+      freqs.forEach((f, i) => {
+        const o2 = audioCtx.createOscillator(); const g2 = audioCtx.createGain();
+        o2.connect(g2); g2.connect(audioCtx.destination);
+        o2.type = 'sine'; o2.frequency.value = f;
+        g2.gain.setValueAtTime(0, t+i*0.12); g2.gain.linearRampToValueAtTime(0.25, t+i*0.12+0.05);
+        g2.gain.exponentialRampToValueAtTime(0.001, t+i*0.12+0.4);
+        o2.start(t+i*0.12); o2.stop(t+i*0.12+0.4);
+      });
+    } else if (type === 'warn') {
+      o.type = 'sine'; o.frequency.setValueAtTime(440, t); o.frequency.setValueAtTime(400, t+0.2);
+      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.5);
+      o.start(t); o.stop(t+0.5);
+    } else if (type === 'streak_reset') {
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(80, t+0.4);
+      g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t+0.4);
+      o.start(t); o.stop(t+0.4);
+    } else if (type === 'level_up') {
+      [523,659,784,1047,1319].forEach((f,i)=>{
+        const o2=audioCtx.createOscillator(),g2=audioCtx.createGain();
+        o2.connect(g2);g2.connect(audioCtx.destination);
+        o2.type='sine';o2.frequency.value=f;
+        g2.gain.setValueAtTime(0.3,t+i*0.1);g2.gain.exponentialRampToValueAtTime(0.001,t+i*0.1+0.3);
+        o2.start(t+i*0.1);o2.stop(t+i*0.1+0.3);
+      });
+    }
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════════════════
+// LEVELS & XP
+// ══════════════════════════════════════════════════════════════
+const LEVELS = [
+  { name: 'Çaylak', min: 0, max: 100 },
+  { name: 'Disiplinli', min: 100, max: 300 },
+  { name: 'Usta', min: 300, max: 700 },
+  { name: 'Elit', min: 700, max: 1500 },
+  { name: 'Zen', min: 1500, max: Infinity },
+];
+function getLevel(xp) {
+  for (let i = LEVELS.length-1; i >= 0; i--) {
+    if (xp >= LEVELS[i].min) return { ...LEVELS[i], idx: i };
+  }
+  return { ...LEVELS[0], idx: 0 };
+}
+function getDisciplineScore() {
+  const total = state.totalPassed + state.totalBlocked;
+  if (total === 0) return 0;
+  return Math.round((state.totalPassed / total) * 100);
+}
+
+function addXP(amount, el) {
+  const prevLevel = getLevel(state.xp);
+  state.xp += amount;
+  const newLevel = getLevel(state.xp);
+  saveState();
+  if (el) {
+    const popup = document.createElement('div');
+    popup.className = 'xp-popup';
+    popup.textContent = '+' + amount + ' XP';
+    const r = el.getBoundingClientRect();
+    popup.style.left = (r.left + r.width/2 - 30) + 'px';
+    popup.style.top = (r.top - 10) + 'px';
+    document.body.appendChild(popup);
+    setTimeout(() => popup.remove(), 1300);
+  }
+  if (newLevel.idx > prevLevel.idx) {
+    playTone('level_up');
+    setTimeout(() => alert('🎉 SEVİYE ATLADINIZ!\n' + prevLevel.name + ' → ' + newLevel.name), 300);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// BADGES
+// ══════════════════════════════════════════════════════════════
+const BADGE_DEFS = [
+  { id: 'first_gate', icon: '🚪', name: 'İlk Kapı', desc: 'İlk kapını geçtin' },
+  { id: 'streak_5', icon: '🔥', name: '5 Seri', desc: '5 üst üste başarı' },
+  { id: 'streak_10', icon: '💫', name: '10 Seri', desc: '10 üst üste başarı' },
+  { id: 'impulse_10', icon: '🧠', name: 'Demir İrade', desc: '10 dürtü yenildi' },
+  { id: 'impulse_1', icon: '💪', name: 'Dürtüyü Yendin', desc: 'İlk dürtü yenildi' },
+  { id: 'zen', icon: '☯️', name: 'Zen', desc: 'Zen seviyesine ulaştın' },
+  { id: 'consistent_30', icon: '📅', name: '30 Disiplin', desc: '30 başarılı kapı' },
+  { id: 'elite', icon: '⚔️', name: 'Elit', desc: 'Elit seviyesine ulaştın' },
+];
+function checkBadges() {
+  const earn = (id) => {
+    if (!state.badges.includes(id)) {
+      state.badges.push(id);
+      saveState();
+      const def = BADGE_DEFS.find(b => b.id === id);
+      if (def) showBadgeToast(def);
+    }
+  };
+  if (state.totalPassed >= 1) earn('first_gate');
+  if (state.streak >= 5) earn('streak_5');
+  if (state.streak >= 10) earn('streak_10');
+  if (state.impulseWins >= 1) earn('impulse_1');
+  if (state.impulseWins >= 10) earn('impulse_10');
+  if (state.totalPassed >= 30) earn('consistent_30');
+  const lv = getLevel(state.xp);
+  if (lv.name === 'Zen') earn('zen');
+  if (lv.name === 'Elit') earn('elite');
+}
+function showBadgeToast(def) {
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;top:calc(var(--safe-top,0px)+20px);left:50%;transform:translateX(-50%);background:rgba(255,215,0,0.15);border:1px solid rgba(255,215,0,0.5);border-radius:12px;padding:12px 20px;font-size:14px;font-weight:700;color:#ffd700;z-index:9999;text-align:center;backdrop-filter:blur(10px);transition:opacity 0.5s;';
+  toast.innerHTML = def.icon + ' Rozet Kazandın: ' + def.name;
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 500); }, 2500);
+}
+
+// ══════════════════════════════════════════════════════════════
+// CONFETTI
+// ══════════════════════════════════════════════════════════════
+function spawnConfetti() {
+  const colors = ['#00ff88','#ffd700','#4488ff','#ff2244','#aa44ff'];
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.cssText = `left:${Math.random()*100}vw;top:-20px;background:${colors[Math.floor(Math.random()*colors.length)]};width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;animation-duration:${1.5+Math.random()*2}s;animation-delay:0s;`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4000);
+    }, i * 30);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// QUESTIONS DEFINITION
+// ══════════════════════════════════════════════════════════════
+// question object shape:
+// { id, text, hint, type: 'choice'|'multicheck', options: [{label, pass, warn}],
+//   condition: fn(session) => bool, onAnswer: fn(val, session) => 'pass'|'fail'|'warn'|'warn_continue' }
+
+function buildQuestions(session) {
+  // session: { htfDir, tradeDir, isCounterTrend }
+  const questions = [];
+
+  // Q1: HTF Dikte Yönü
+  questions.push({
+    id: 'htf_dir',
+    text: 'HTF Dikte yönü nedir?',
+    hint: 'Üst zaman diliminizin baskın yönü',
+    type: 'choice',
+    options: [
+      { label: '📈 LONG', value: 'LONG' },
+      { label: '📉 SHORT', value: 'SHORT' },
+    ],
+    onAnswer(val, sess) {
+      sess.htfDir = val;
+      return 'pass';
+    }
+  });
+
+  // Q2: İşlem Yönü + Counter Trend Logic
+  questions.push({
+    id: 'trade_dir',
+    text: 'İşlem yönü nedir?',
+    hint: 'Almayı düşündüğünüz pozisyon yönü',
+    type: 'choice',
+    options: [
+      { label: '📈 LONG', value: 'LONG' },
+      { label: '📉 SHORT', value: 'SHORT' },
+    ],
+    onAnswer(val, sess) {
+      sess.tradeDir = val;
+      if (val !== sess.htfDir) {
+        sess.isCounterTrend = true;
+        // Will inject a follow-up question
+        return 'warn_continue'; // special: show warning but continue to next q
+      }
+      sess.isCounterTrend = false;
+      return 'pass';
+    },
+    warnMsg: '⚠ İşlem yönü HTF dikteye karşı! Çekilme işlemi mi?',
+  });
+
+  // Q2b: Counter trend follow-up (injected dynamically)
+  questions.push({
+    id: 'counter_trend',
+    text: 'Bu bir çekilme işlemi mi?',
+    hint: 'HTF dikteye karşı yönde çekilme yapıyor musunuz?',
+    type: 'choice',
+    condition: (sess) => sess.isCounterTrend === true,
+    options: [
+      { label: '✅ Evet — Çekilme işlemi', value: 'yes' },
+      { label: '❌ Hayır', value: 'no' },
+    ],
+    onAnswer(val, sess) {
+      if (val === 'yes') {
+        sess.isRetracement = true;
+        return 'warn_continue'; // pass with warning
+      } else {
+        return 'fail';
+      }
+    },
+    failMsg: 'HTF dikteye karşı işlem alamazsın. Sadece çekilme işlemleri yapılabilir.',
+    warnMsg: '⚠ Çekilme işlemlerinde TP\'ni kısa tut!',
+  });
+
+  // Q3: Solda Setup
+  questions.push({
+    id: 'setup_exists',
+    text: 'Solda Setup var mı?',
+    hint: 'Grafiğin solunda geçerli bir setup oluştu mu?',
+    type: 'choice',
+    options: [
+      { label: '✅ Evet', value: 'yes' },
+      { label: '❌ Hayır', value: 'no' },
+    ],
+    onAnswer(val, sess) {
+      if (val === 'no') return 'fail';
+      sess.setupExists = true;
+      return 'pass';
+    },
+    failMsg: 'Solda setup yok. İşlem açma koşulları oluşmamış.',
+  });
+
+  // Q3b: Hangi Setup
+  questions.push({
+    id: 'setup_type',
+    text: 'Hangi Setup?',
+    hint: 'Oluşan setup türünü seçin',
+    type: 'choice',
+    condition: (sess) => sess.setupExists === true,
+    options: [
+      { label: '🔚 Bitiriliş', value: 'Bitiriliş' },
+      { label: '🔄 Senkron', value: 'Senkron' },
+      { label: '➡️ FxDevam', value: 'FxDevam' },
+      { label: '📐 FX', value: 'FX' },
+    ],
+    onAnswer(val, sess) {
+      sess.setupType = val;
+      return 'pass';
+    }
+  });
+
+  // Q4a: HTF Ucuz/Pahalı
+  questions.push({
+    id: 'htf_price',
+    text: 'HTF Neredeyim? — HTF Fiyat Konumu',
+    hint: 'HTF\'de fiyatın şu anki konumu (en önemli)',
+    type: 'choice',
+    options: [
+      { label: '💚 Ucuz', value: 'cheap' },
+      { label: '🔴 Pahalı', value: 'expensive' },
+    ],
+    onAnswer(val, sess) {
+      sess.htfPrice = val;
+      // Risk logic:
+      // HTF LONG + Trade LONG + Pahalı → Riskli
+      // HTF SHORT + Trade SHORT + Ucuz → Riskli
+      const longRisk = sess.htfDir === 'LONG' && sess.tradeDir === 'LONG' && val === 'expensive';
+      const shortRisk = sess.htfDir === 'SHORT' && sess.tradeDir === 'SHORT' && val === 'cheap';
+      if (longRisk || shortRisk) {
+        sess.htfPriceRisky = true;
+        return 'warn_continue';
+      }
+      return 'pass';
+    },
+    warnMsg: '⚠ RİSKLİ BÖLGE: Dikte yönüyle pahalı/ucuz bölgede işlem alıyorsun. TP\'ni yakın tut, pozisyon küçük olsun!',
+  });
+
+  // Q4b: LTF Ucuz/Pahalı
+  questions.push({
+    id: 'ltf_price',
+    text: 'LTF Neredeyim? — LTF Fiyat Konumu',
+    hint: 'LTF\'de fiyatın şu anki konumu',
+    type: 'choice',
+    options: [
+      { label: '💚 Ucuz', value: 'cheap' },
+      { label: '🔴 Pahalı', value: 'expensive' },
+    ],
+    onAnswer(val, sess) {
+      sess.ltfPrice = val;
+      return 'pass';
+    }
+  });
+
+  // Q4c: Hangi Bacaktayım
+  questions.push({
+    id: 'leg',
+    text: 'Hangi Bacaktayım?',
+    hint: 'Mevcut dalga/bacak konumunuzu seçin',
+    type: 'choice',
+    options: [
+      { label: '1.1', value: '1.1' },
+      { label: '1.2', value: '1.2' },
+      { label: '2.1', value: '2.1' },
+      { label: '2.2', value: '2.2' },
+    ],
+    onAnswer(val, sess) {
+      sess.leg = val;
+      return 'pass';
+    }
+  });
+
+  // Q5: Konfirmasyonlar (multi-select, starred = required, min 2 starred)
+  questions.push({
+    id: 'confirmations',
+    text: 'Konfirmasyonlar',
+    hint: '★ işaretli olanlardan en az 2 tanesini seçmelisin',
+    type: 'multicheck',
+    options: [
+      { label: '★ HTF FVG var mı', value: 'htf_fvg', starred: true },
+      { label: '★ Sol -1 mi', value: 'sol_minus1', starred: true },
+      { label: '★ Karşıt Market Yapı tepkisi', value: 'karsi_msy', starred: true },
+      { label: '★ Çekilme bacağı sekans mı', value: 'cekilme_sekans', starred: true },
+      { label: 'Saat açılışı var mı', value: 'saat_acilis', starred: false },
+      { label: 'Şimşek var mı', value: 'simsek', starred: false },
+    ],
+    onAnswer(vals, sess) {
+      sess.confirmations = vals;
+      const starredSelected = vals.filter(v => {
+        const opt = questions.find(q=>q.id==='confirmations').options.find(o=>o.value===v);
+        return opt && opt.starred;
+      });
+      if (starredSelected.length < 2) return 'fail';
+      return 'pass';
+    },
+    failMsg: '★ işaretli konfirmasyonlardan en az 2 tanesi gerekli. İşlem açma koşulları oluşmamış.',
+  });
+
+  return questions;
+}
+
+// ══════════════════════════════════════════════════════════════
+// GATE SESSION
+// ══════════════════════════════════════════════════════════════
+let session = {};
+let allQuestions = [];
+let activeQuestions = []; // filtered by conditions
+let currentQIndex = 0;
+let currentMultiSelected = [];
+
+function startGate() {
+  ensureAudio();
+  session = {};
+  allQuestions = buildQuestions(session);
+  activeQuestions = computeActiveQuestions();
+  currentQIndex = 0;
+  currentMultiSelected = [];
+  showScreen('gate-question');
+  renderQuestion();
+}
+
+function computeActiveQuestions() {
+  return allQuestions.filter(q => !q.condition || q.condition(session));
+}
+
+function recomputeAndAdvance() {
+  // Rebuild active questions after session update
+  activeQuestions = computeActiveQuestions();
+}
+
+function renderLocks() {
+  const row = document.getElementById('locks-row');
+  row.innerHTML = '';
+  activeQuestions.forEach((q, i) => {
+    const el = document.createElement('div');
+    el.className = 'lock' + (i < currentQIndex ? ' done' : (i === currentQIndex ? ' current' : ''));
+    row.appendChild(el);
+  });
+}
+
+function renderQuestion() {
+  recomputeAndAdvance();
+  if (currentQIndex >= activeQuestions.length) {
+    showSuccess();
+    return;
+  }
+  const q = activeQuestions[currentQIndex];
+  document.getElementById('q-step').textContent = 'Adım ' + (currentQIndex+1) + ' / ' + activeQuestions.length;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-hint').textContent = q.hint || '';
+  document.getElementById('q-warn-banner').innerHTML = '';
+  renderLocks();
+
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+
+  if (q.type === 'multicheck') {
+    currentMultiSelected = [];
+    const hint = document.createElement('div');
+    hint.className = 'q-multiselect-hint';
+    hint.textContent = '★ işaretlilerden en az 2 seç, sonra Onayla\'ya bas.';
+    opts.appendChild(hint);
+    q.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'q-opt';
+      btn.dataset.val = opt.value;
+      btn.innerHTML = `<div class="opt-icon">${opt.starred ? '★' : '◇'}</div><span>${opt.label}</span>`;
+      btn.onclick = () => toggleMulti(btn, opt.value, q);
+      opts.appendChild(btn);
+    });
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'btn btn-primary';
+    confirmBtn.style.marginTop = '16px';
+    confirmBtn.textContent = '✅ Onayla';
+    confirmBtn.id = 'multi-confirm';
+    confirmBtn.onclick = () => handleAnswer(currentMultiSelected, q);
+    opts.appendChild(confirmBtn);
+  } else {
+    q.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'q-opt';
+      btn.innerHTML = `<div class="opt-icon">○</div><span>${opt.label}</span>`;
+      btn.onclick = () => handleAnswer(opt.value, q);
+      opts.appendChild(btn);
+    });
+  }
+}
+
+function toggleMulti(btn, val, q) {
+  playTone('success');
+  const idx = currentMultiSelected.indexOf(val);
+  if (idx === -1) {
+    currentMultiSelected.push(val);
+    btn.classList.add('selected-pass');
+  } else {
+    currentMultiSelected.splice(idx, 1);
+    btn.classList.remove('selected-pass');
+  }
+}
+
+function handleAnswer(val, q) {
+  ensureAudio();
+  const result = q.onAnswer(val, session);
+
+  if (result === 'fail') {
+    playTone('fail');
+    flashScreen('red');
+    const failMsg = q.failMsg || 'Bu seçimle işlem açamazsın.';
+    document.getElementById('violation-text').innerHTML = '<strong>' + failMsg + '</strong>';
+    // streak reset
+    if (state.streak > 0) {
+      playTone('streak_reset');
+      state.streak = 0;
+      saveState();
+    }
+    state.totalBlocked++;
+    saveState();
+    setTimeout(() => showScreen('gate-violation'), 300);
+    return;
+  }
+
+  if (result === 'warn_continue') {
+    playTone('warn');
+    flashScreen('green');
+    const warnMsg = q.warnMsg || '';
+    if (warnMsg) {
+      document.getElementById('q-warn-banner').innerHTML = '<div class="warn-banner">' + warnMsg + '</div>';
+    }
+    // Show warn then auto-advance after short delay
+    addXP(5, document.getElementById('q-options'));
+    currentQIndex++;
+    setTimeout(() => renderQuestion(), warnMsg ? 1800 : 400);
+    return;
+  }
+
+  // pass
+  playTone('success');
+  flashScreen('green');
+  addXP(10, document.getElementById('q-options'));
+  currentQIndex++;
+  setTimeout(() => renderQuestion(), 400);
+}
+
+function flashScreen(color) {
+  const el = document.getElementById('gate-question');
+  el.classList.remove('flash-green', 'flash-red', 'screen-shake');
+  void el.offsetWidth;
+  if (color === 'green') el.classList.add('flash-green');
+  else { el.classList.add('flash-red'); el.classList.add('screen-shake'); }
+}
+
+// ══════════════════════════════════════════════════════════════
+// SUCCESS
+// ══════════════════════════════════════════════════════════════
+const AFFIRMATIONS = [
+  'Bekleyen kazanır. 🎯',
+  'Plan seni korur. 🛡',
+  'Disiplin, şansı yener. ⚔️',
+  'Kapıyı geçen, kazanır. 🚪',
+  'Kurallar serbest bırakır. ✨',
+  'Sabır en güçlü araçtır. ⏳',
+  'İyi iş — sisteme güven. 💚',
+];
+function showSuccess() {
+  playTone('win');
+  spawnConfetti();
+  state.streak++;
+  state.totalPassed++;
+  addXP(50);
+  saveState();
+  checkBadges();
+
+  document.getElementById('success-affirmation').textContent = AFFIRMATIONS[Math.floor(Math.random()*AFFIRMATIONS.length)];
+  document.getElementById('success-xp').textContent = '+50 XP kazandın ⚡';
+
+  // Build summary
+  const summaryData = [
+    ['HTF Yönü', session.htfDir],
+    ['İşlem Yönü', session.tradeDir],
+    ['Setup', session.setupType],
+    ['HTF Konum', session.htfPrice === 'cheap' ? 'Ucuz' : 'Pahalı'],
+    ['LTF Konum', session.ltfPrice === 'cheap' ? 'Ucuz' : 'Pahalı'],
+    ['Bacak', session.leg],
+    ['Konfirmasyonlar', session.confirmations ? session.confirmations.join(', ') : ''],
+  ].filter(([k,v]) => v);
+
+  if (summaryData.length > 0) {
+    const card = document.getElementById('success-summary-card');
+    card.style.display = '';
+    document.getElementById('success-summary-content').innerHTML = summaryData.map(([k,v]) =>
+      `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13px;"><span style="color:var(--text2)">${k}</span><span style="font-weight:600">${v}</span></div>`
+    ).join('');
+  }
+
+  // Variable reward
+  if (Math.random() < 0.25) {
+    addXP(10);
+    setTimeout(() => {
+      const toast = document.createElement('div');
+      toast.style.cssText = 'position:fixed;top:calc(var(--safe-top,0px)+20px);left:50%;transform:translateX(-50%);background:rgba(255,215,0,0.15);border:1px solid rgba(255,215,0,0.5);border-radius:12px;padding:12px 20px;font-size:14px;font-weight:700;color:#ffd700;z-index:9999;text-align:center;';
+      toast.textContent = '🎲 Sürpriz Bonus! +10 XP';
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 2000);
+    }, 500);
+  }
+
+  showScreen('gate-success');
+}
+
+function saveTradeAndReturn() {
+  checkBadges();
+  updateHomeUI();
+  backToHome();
+}
+
+// ══════════════════════════════════════════════════════════════
+// COOLDOWN & JOURNAL
+// ══════════════════════════════════════════════════════════════
+let cooldownInterval = null;
+
+function startCooldown() {
+  const duration = (parseInt(document.getElementById('cooldown-input').value) || state.settings.cooldown || 15) * 1000;
+  state.cooldownEnd = Date.now() + duration;
+  saveState();
+  showScreen('gate-journal');
+  runJournalTimer();
+}
+
+function runJournalTimer() {
+  if (cooldownInterval) clearInterval(cooldownInterval);
+  const submitBtn = document.getElementById('journal-submit-btn');
+  submitBtn.disabled = true;
+
+  cooldownInterval = setInterval(() => {
+    const remaining = Math.max(0, Math.ceil((state.cooldownEnd - Date.now()) / 1000));
+    document.getElementById('journal-timer').textContent = remaining;
+    if (remaining === 0) {
+      clearInterval(cooldownInterval);
+      submitBtn.disabled = false;
+      document.getElementById('journal-cooldown-label').textContent = 'Artık yazabilirsin.';
+    }
+  }, 500);
+}
+
+function submitJournal() {
+  const text = document.getElementById('journal-input').value.trim();
+  if (text) {
+    state.journal.unshift({ date: new Date().toLocaleDateString('tr-TR'), text });
+    if (state.journal.length > 50) state.journal.pop();
+  }
+  // Impulse win: they stopped!
+  state.impulseWins++;
+  addXP(20);
+  saveState();
+  checkBadges();
+  document.getElementById('journal-input').value = '';
+  backToHome();
+}
+
+// ══════════════════════════════════════════════════════════════
+// NAV & SCREENS
+// ══════════════════════════════════════════════════════════════
+let currentScreen = 'gate-home';
+let currentTab = 'gate';
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    if (s.id === id) {
+      s.classList.remove('exit');
+      s.classList.add('active');
+    } else if (s.classList.contains('active')) {
+      s.classList.add('exit');
+      s.classList.remove('active');
+      setTimeout(() => s.classList.remove('exit'), 400);
+    }
+  });
+  currentScreen = id;
+  const isGateFlow = ['gate-home','gate-question','gate-violation','gate-journal','gate-success'].includes(id);
+  document.getElementById('nav').style.display = id === 'gate-question' ? 'none' : '';
+  if (!isGateFlow) document.getElementById('nav').style.display = '';
+}
+
+function showTab(tab) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-'+tab).classList.add('active');
+  currentTab = tab;
+  if (tab === 'gate') {
+    showScreen('gate-home');
+    updateHomeUI();
+  } else if (tab === 'stats') {
+    showScreen('screen-stats');
+    updateStatsUI();
+  } else if (tab === 'badges') {
+    showScreen('screen-badges');
+    renderBadges();
+  } else if (tab === 'settings') {
+    showScreen('screen-settings');
+    updateSettingsUI();
+  }
+}
+
+function backToHome() {
+  document.getElementById('nav').style.display = '';
+  showTab('gate');
+}
+
+// ══════════════════════════════════════════════════════════════
+// HOME UI
+// ══════════════════════════════════════════════════════════════
+function updateHomeUI() {
+  const discipline = getDisciplineScore();
+  document.getElementById('home-streak').textContent = state.streak;
+  document.getElementById('home-xp').textContent = state.xp;
+  document.getElementById('home-discipline').textContent = discipline;
+  const lv = getLevel(state.xp);
+  document.getElementById('home-level-label').textContent = '⚡ ' + lv.name + ' seviyesi';
+
+  // Check cooldown
+  const ctaArea = document.getElementById('gate-cta-area');
+  if (state.cooldownEnd && Date.now() < state.cooldownEnd) {
+    renderCooldownCTA(ctaArea);
+  } else {
+    state.cooldownEnd = null;
+    ctaArea.innerHTML = `<button class="btn btn-primary" onclick="startGate()" style="font-size:18px;min-height:68px;">🚀 YENİ İŞLEM DEĞERLENDİR</button>`;
+  }
+}
+
+function renderCooldownCTA(area) {
+  area.innerHTML = `
+    <div class="cooldown-overlay">
+      <div class="cooldown-label">⏳ Soğuma Süresi</div>
+      <div class="cooldown-timer" id="cta-timer">--</div>
+      <div class="cooldown-label">Süre dolunca yeni değerlendirme açabilirsin</div>
+    </div>`;
+  const updateTimer = () => {
+    const remaining = Math.max(0, Math.ceil((state.cooldownEnd - Date.now()) / 1000));
+    const el = document.getElementById('cta-timer');
+    if (el) el.textContent = remaining;
+    if (remaining === 0) {
+      state.cooldownEnd = null;
+      saveState();
+      updateHomeUI();
+    } else {
+      setTimeout(updateTimer, 500);
+    }
+  };
+  updateTimer();
+}
+
+// ══════════════════════════════════════════════════════════════
+// STATS UI
+// ══════════════════════════════════════════════════════════════
+function updateStatsUI() {
+  const discipline = getDisciplineScore();
+  document.getElementById('stats-discipline').textContent = discipline;
+  const offset = 440 - (440 * discipline / 100);
+  document.getElementById('ring-fill').style.strokeDashoffset = offset;
+
+  document.getElementById('stat-passed').textContent = state.totalPassed;
+  document.getElementById('stat-blocked').textContent = state.totalBlocked;
+  document.getElementById('stat-streak').textContent = state.streak;
+  document.getElementById('stat-impulse').textContent = state.impulseWins;
+
+  const lv = getLevel(state.xp);
+  document.getElementById('stats-level-name').textContent = lv.name;
+  const range = lv.max === Infinity ? state.xp - lv.min : lv.max - lv.min;
+  const progress = lv.max === Infinity ? 100 : ((state.xp - lv.min) / range * 100);
+  document.getElementById('stats-level-fill').style.width = Math.min(100,progress) + '%';
+  document.getElementById('stats-xp-current').textContent = state.xp + ' XP';
+  document.getElementById('stats-xp-next').textContent = lv.max === Infinity ? 'Zirve!' : (lv.max - state.xp) + ' XP gerekli';
+
+  // Journal
+  const jl = document.getElementById('journal-list');
+  if (state.journal.length === 0) {
+    jl.textContent = 'Henüz journal girişi yok.';
+  } else {
+    jl.innerHTML = state.journal.slice(0,10).map(j =>
+      `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)"><span style="color:var(--gold);font-size:11px;">${j.date}</span><br>${j.text}</div>`
+    ).join('');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// BADGES UI
+// ══════════════════════════════════════════════════════════════
+function renderBadges() {
+  const grid = document.getElementById('badges-grid');
+  grid.innerHTML = BADGE_DEFS.map(b => {
+    const earned = state.badges.includes(b.id);
+    return `<div class="badge-card ${earned?'earned':''}">
+      <span class="badge-icon">${b.icon}</span>
+      <div class="badge-name">${b.name}</div>
+      <div class="badge-desc">${b.desc}</div>
+      ${earned ? '<div style="font-size:11px;color:var(--gold);margin-top:4px;">✓ Kazanıldı</div>' : ''}
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+// SETTINGS UI
+// ══════════════════════════════════════════════════════════════
+function updateSettingsUI() {
+  const st = document.getElementById('toggle-sound');
+  st.classList.toggle('on', state.settings.sound);
+  document.getElementById('cooldown-input').value = state.settings.cooldown || 15;
+  document.getElementById('set-passed').textContent = state.totalPassed;
+  document.getElementById('set-blocked').textContent = state.totalBlocked;
+}
+
+function toggleSetting(key) {
+  state.settings[key] = !state.settings[key];
+  saveState();
+  updateSettingsUI();
+}
+
+function saveCooldown() {
+  const val = parseInt(document.getElementById('cooldown-input').value);
+  if (!isNaN(val) && val >= 5) {
+    state.settings.cooldown = val;
+    saveState();
+  }
+}
+
+function confirmReset(type) {
+  if (type === 'stats') {
+    if (confirm('İstatistikler sıfırlansın mı?')) {
+      state.totalPassed = 0; state.totalBlocked = 0;
+      state.streak = 0; state.impulseWins = 0;
+      state.xp = 0; state.journal = [];
+      saveState(); updateSettingsUI(); alert('İstatistikler sıfırlandı.');
+    }
+  } else {
+    if (confirm('TÜM VERİ silinsin mi? Bu işlem geri alınamaz.')) {
+      try { localStorage.removeItem('tg_state'); } catch(e) {}
+      state = Object.assign({}, DEFAULT_STATE);
+      saveState(); updateSettingsUI(); alert('Tüm veri silindi.');
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+updateHomeUI();
+// If we were in cooldown and app was closed, restore journal screen
+if (state.cooldownEnd && Date.now() < state.cooldownEnd) {
+  updateHomeUI(); // shows cooldown in CTA
+}
+
+</script>
+</body>
+</html>
