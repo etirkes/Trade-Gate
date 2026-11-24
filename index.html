@@ -187,6 +187,14 @@
 
   .warn-banner { background: rgba(255,136,0,0.15); border: 1px solid rgba(255,136,0,0.5); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #ff8800; text-align: center; animation: warnPulse 2s ease infinite; }
 
+  /* ── WARN MODAL ── */
+  .warn-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 24px; animation: popIn 0.25s ease; }
+  .warn-modal-card { background: var(--bg3); border: 2px solid #ff8800; border-radius: 20px; padding: 24px 20px; width: 100%; max-width: 360px; text-align: center; box-shadow: 0 10px 40px rgba(255,136,0,0.25); }
+  .warn-modal-icon { font-size: 52px; margin-bottom: 12px; }
+  .warn-modal-title { font-size: 20px; font-weight: 800; color: #ff8800; margin-bottom: 12px; letter-spacing: -0.3px; }
+  .warn-modal-msg { font-size: 15px; color: var(--text); line-height: 1.5; margin-bottom: 24px; padding: 14px; background: rgba(255,136,0,0.08); border-radius: 12px; border: 1px solid rgba(255,136,0,0.2); }
+  .warn-modal-btn { background: linear-gradient(135deg, #ff8800, #e06600); color: #fff; box-shadow: 0 4px 20px rgba(255,136,0,0.35); }
+
   @media (prefers-reduced-motion: reduce) {
     * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
@@ -890,14 +898,12 @@ function handleAnswer(val, q) {
   if (result === 'warn_continue') {
     playTone('warn');
     flashScreen('green');
-    const warnMsg = q.warnMsg || '';
-    if (warnMsg) {
-      document.getElementById('q-warn-banner').innerHTML = '<div class="warn-banner">' + warnMsg + '</div>';
-    }
-    // Show warn then auto-advance after short delay
     addXP(5, document.getElementById('q-options'));
-    currentQIndex++;
-    setTimeout(() => renderQuestion(), warnMsg ? 1800 : 400);
+    const warnMsg = q.warnMsg || 'Dikkat gerektiren bir durum tespit edildi!';
+    showWarnModal(warnMsg, () => {
+      currentQIndex++;
+      renderQuestion();
+    });
     return;
   }
 
@@ -915,6 +921,26 @@ function flashScreen(color) {
   void el.offsetWidth;
   if (color === 'green') el.classList.add('flash-green');
   else { el.classList.add('flash-red'); el.classList.add('screen-shake'); }
+}
+
+function showWarnModal(msg, onConfirm) {
+  const modal = document.createElement('div');
+  modal.className = 'warn-modal-overlay';
+  modal.innerHTML = `
+    <div class="warn-modal-card">
+      <div class="warn-modal-icon">⚠️</div>
+      <div class="warn-modal-title">DİKKAT / UYARI</div>
+      <div class="warn-modal-msg">${msg}</div>
+      <button class="btn warn-modal-btn" id="warn-confirm-btn">Anladım, Devam Et ➔</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const confirmBtn = modal.querySelector('#warn-confirm-btn');
+  confirmBtn.onclick = () => {
+    modal.remove();
+    if (onConfirm) onConfirm();
+  };
 }
 
 // ══════════════════════════════════════════════════════════════
